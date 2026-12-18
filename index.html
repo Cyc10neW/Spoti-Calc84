@@ -244,6 +244,9 @@ async function handleCurrentTrack(uri){
     const session=mediaSessionArtist();const title=(session&&session.title)||meta.title||'Spotify track';const artist=(session&&session.artist)||'';const imageUrl=meta.thumbnail_url||'';
     $('trackTitle').textContent=title;$('trackArtist').textContent=artist||'Artist details are not provided by Spotify Embed.';
     await sendPacket(PKT_HOST_CLEAR_ART).catch(e=>log('Clear-art packet: '+e.message));
+    /* The calculator was just cleared, so the previous-cover cache must be invalidated.
+       Otherwise a track sharing the same album art would be incorrectly skipped. */
+    lastArtworkUrl='';
     await sendText(PKT_HOST_TITLE,title).catch(e=>log('Title text packet: '+e.message));
     await sendText(PKT_HOST_ARTIST,artist).catch(e=>log('Artist text packet: '+e.message));
     await sendJapaneseBitmap(title,PKT_HOST_TITLE_BITMAP_BEGIN,PKT_HOST_TITLE_BITMAP_DATA,PKT_HOST_TITLE_BITMAP_END,TITLE_W,TITLE_H,16,2);
