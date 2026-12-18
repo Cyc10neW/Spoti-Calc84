@@ -19,7 +19,7 @@ h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 12px}.small{font-size:12
 .status{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--yellow);font-size:12px}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
 .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:16px}.card{background:linear-gradient(145deg,#1b251f,#0f1411);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 32px #0005}
 button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;background:var(--green);color:#041108;font-weight:750;cursor:pointer}button.secondary{background:#29352e;color:#f3f7f4;border:1px solid #425548}button:disabled{opacity:.45;cursor:not-allowed}
-.field{width:100%;background:#0b100d;border:1px solid #39483e;color:#f4f7f5;border-radius:10px;padding:12px;outline:none}.field:focus{border-color:var(--green)}label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+.field{width:100%;background:#0b100d;border:1px solid #39483e;color:#f4f7f5;border-radius:10px;padding:12px;outline:none}.field:focus{border-color:var(--green)}textarea.field{min-height:112px;resize:vertical}label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
 .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.player{min-height:352px;border-radius:14px;overflow:hidden;background:#080b09}.info{display:flex;gap:14px;align-items:center;margin:15px 0}.cover{width:76px;height:76px;object-fit:cover;border-radius:8px;background:#27322b}.track{min-width:0}.track strong{display:block;overflow-wrap:anywhere}.track span{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .bar{height:6px;background:#344037;border-radius:10px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:var(--green)}.log{height:180px;overflow:auto;background:#080c09;border:1px solid #25342b;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#c6d5ca;white-space:pre-wrap}
 .notice{background:#252718;border:1px solid #65572b;border-radius:12px;padding:12px;color:#e9d99e;font-size:12px;margin-top:14px}.notice.info{background:#14241a;border-color:#28543a;color:#b8e7c6}.footer{margin-top:16px;color:var(--muted);font-size:12px}.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px}.led.ok{background:var(--green)}
@@ -39,7 +39,10 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
   <p class="small">Paste one Spotify playlist link. The playlist stays in Spotify's embedded player.</p>
   <label for="playlistUrl">Spotify playlist URL</label>
   <input id="playlistUrl" class="field" placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
-  <div class="row" style="margin-top:10px"><button id="loadPlayer">Load Playlist</button><button id="clearPlayer" class="secondary">Clear</button></div>
+  <label for="trackList">Optional track order for calculator Next/Previous</label>
+  <textarea id="trackList" class="field" placeholder="Paste one Spotify track URL or URI per line."></textarea>
+  <div class="small">For calculator skipping, provide the playlist's track links in order. This is a manual list; Spotify's Embed API does not expose playlist contents.</div>
+  <div class="row" style="margin-top:10px"><button id="loadPlayer">Load Playlist</button><button id="saveTrackList" class="secondary">Use Track List</button><button id="clearPlayer" class="secondary">Clear</button></div>
   <div id="spotifyPlayer" class="player" style="margin-top:14px;display:grid;place-items:center;color:var(--muted);padding:12px;text-align:center">Paste a playlist URL to get started.</div>
   <div class="info">
     <img id="cover" class="cover" alt="Album artwork" hidden>
@@ -47,7 +50,7 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
   </div>
   <div class="bar"><i id="progress"></i></div>
   <div class="row" style="justify-content:space-between"><span id="elapsed" class="small">0:00</span><span id="duration" class="small">0:00</span></div>
-  <div class="notice info">The calculator's 2nd key controls Play/Pause. Use the Spotify player for Next/Previous, repeat, shuffle and volume. Spotify's public Embed API does not expose those controls to this page.</div>
+  <div class="notice info">The calculator's 2nd key controls Play/Pause. Next/Previous can be tested with the optional ordered track list above. It switches the embed to an individual track; it does not control Spotify's separate app or its queue. Repeat, shuffle and volume remain unavailable.</div>
 </section>
 <section class="card">
   <h2>Calculator Connection</h2>
@@ -57,7 +60,7 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
   <h2 style="margin-top:20px">Calculator feature support</h2>
   <div class="feature-list">
     <div class="feature"><strong>2nd · Play/Pause</strong><span style="color:var(--green)">Supported</span></div>
-    <div class="feature"><strong>Left / Right · Track skip</strong><span class="mode-off">Use Spotify's player</span></div>
+    <div class="feature"><strong>Left / Right · Track skip</strong><span class="mode-off">Experimental · track list required</span></div>
     <div class="feature"><strong>ALPHA · Repeat</strong><span class="mode-off">Not exposed by Embed API</span></div>
     <div class="feature"><strong>Y= · Shuffle</strong><span class="mode-off">Not exposed by Embed API</span></div>
     <div class="feature"><strong>Up / Down · Volume</strong><span class="mode-off">Use player / Chromebook</span></div>
@@ -89,6 +92,7 @@ const $=id=>document.getElementById(id);
 let port=null, reader=null, writer=null, readTask=null;
 let txSequence=1, rxBuffer=new Uint8Array(0), writeChain=Promise.resolve(), closing=false;
 let iframeAPI=null, embedController=null, playlistUrl='', currentTrackUri='', trackGeneration=0;
+let trackQueue=[], queueIndex=-1;
 let spotifyRunning=false, playing=false, positionMs=0, durationMs=0, positionUpdatedAt=0;
 let statusTimer=null, lastStatusSent=0, statusSendPending=false, lastArtworkUrl='';
 const metadataCache=new Map(), artworkCache=new Map();
@@ -219,7 +223,7 @@ async function loadPlaylist(){
     iframeAPI.createController($('spotifyPlayer'),{url:playlistUrl,width:'100%',height:352},controller=>{
       embedController=controller;
       controller.addListener('ready',()=>{log('Spotify playlist player ready. Start a track inside the player.');sendStatus(true).catch(e=>log(e.message));});
-      controller.addListener('playback_started',event=>{const uri=event&&event.data&&event.data.playingURI;if(uri)handleCurrentTrack(uri);playing=true;positionUpdatedAt=performance.now();sendStatus(true).catch(e=>log(e.message));});
+      controller.addListener('playback_started',event=>{const uri=event&&event.data&&event.data.playingURI;if(uri){handleCurrentTrack(uri);const found=trackQueue.indexOf(uri);if(found>=0)queueIndex=found;}playing=true;positionUpdatedAt=performance.now();sendStatus(true).catch(e=>log(e.message));});
       controller.addListener('playback_update',event=>{const data=event&&event.data?event.data:{};playing=!data.isPaused;positionMs=Math.max(0,Number(data.position)||0);durationMs=Math.max(0,Number(data.duration)||0);positionUpdatedAt=performance.now();if(data.playingURI&&data.playingURI!==currentTrackUri)handleCurrentTrack(data.playingURI);updateProgress();sendStatus(false).catch(e=>log(e.message));});
     });
     log('Loading playlist embed.');
@@ -323,10 +327,53 @@ async function sendArtwork(imageUrl,generation){
   }catch(error){if(generation!==trackGeneration)return;log('Artwork transfer unavailable: '+(error.message||error)+'. The cover can still appear in the webpage if Spotify allows its image URL, but browser CORS may prevent reading pixels for USB transfer.');}
 }
 
+/* ---------- Optional manual track list for calculator navigation ---------- */
+function normalizeTrackReference(value){
+  const raw=String(value||'').trim();
+  const uriMatch=raw.match(/^spotify:track:([A-Za-z0-9]+)$/);
+  if(uriMatch)return `spotify:track:${uriMatch[1]}`;
+  try{
+    const url=new URL(raw);
+    if(url.hostname!=='open.spotify.com')return null;
+    const match=url.pathname.match(/^\/track\/([A-Za-z0-9]+)\/?$/);
+    return match?`spotify:track:${match[1]}`:null;
+  }catch(_){return null;}
+}
+function saveTrackList(){
+  const lines=$('trackList').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const parsed=lines.map(normalizeTrackReference);
+  const invalid=parsed.filter(x=>!x);
+  trackQueue=[...new Set(parsed.filter(Boolean))];
+  queueIndex=currentTrackUri?trackQueue.indexOf(currentTrackUri):-1;
+  if(invalid.length)log(`${invalid.length} invalid track link(s) ignored.`);
+  log(`Track navigation list loaded: ${trackQueue.length} unique track(s).`);
+  if(!trackQueue.length)log('Paste one Spotify track URL or spotify:track URI per line.');
+}
+function navigateTrack(direction){
+  if(!embedController){log('Load a playlist first.');return;}
+  if(!trackQueue.length){log('Next/Previous needs an ordered track list. Paste track links above and select Use Track List.');return;}
+  let index=queueIndex;
+  if(index<0&&currentTrackUri)index=trackQueue.indexOf(currentTrackUri);
+  if(index<0)index=direction>0?-1:trackQueue.length;
+  const next=index+direction;
+  if(next<0||next>=trackQueue.length){log('Track list boundary reached.');return;}
+  const uri=trackQueue[next];
+  queueIndex=next;
+  try{
+    embedController.loadEntity(uri);
+    log(`Loading ${direction>0?'next':'previous'} track (${next+1}/${trackQueue.length}).`);
+    /* Attempt playback after loading; browser autoplay policy may require a Play tap in the embed. */
+    setTimeout(()=>{
+      if(!embedController)return;
+      try{embedController.play();}catch(error){log('Track loaded; press Play in the Spotify embed if playback did not start: '+(error.message||error));}
+    },350);
+  }catch(error){log('Track navigation failed: '+(error.message||error));}
+}
+
 /* ---------- Calculator commands ---------- */
 function handleCalculatorCommand(command){
   if(command===CMD_PLAY_PAUSE){if(!embedController){log('Load a playlist first.');return;}try{embedController.togglePlay();log('Play/Pause requested.');}catch(error){log('Play/Pause failed: '+(error.message||error));}return;}
-  if(command===CMD_NEXT||command===CMD_PREVIOUS){log('Next/Previous is not exposed as a programmatic method by Spotify Embed. Use the player controls.');return;}
+  if(command===CMD_NEXT||command===CMD_PREVIOUS){navigateTrack(command===CMD_NEXT?1:-1);return;}
   if(command===CMD_REPEAT_TOGGLE){log('Repeat toggle received, but Spotify Embed does not expose repeat control. The TI-84 repeat indicator remains off.');return;}
   if(command===CMD_SHUFFLE_TOGGLE){log('Shuffle toggle received, but Spotify Embed does not expose shuffle control. The TI-84 shuffle indicator remains off.');return;}
   if(command===CMD_VOLUME_UP||command===CMD_VOLUME_DOWN){log('Spotify Embed does not expose volume control. Use the player or Chromebook volume keys.');return;}
@@ -337,9 +384,10 @@ function handleCalculatorCommand(command){
 $('connectButton').addEventListener('click',connectCalculator);
 $('disconnectButton').addEventListener('click',disconnectCalculator);
 $('loadPlayer').addEventListener('click',loadPlaylist);
+$('saveTrackList').addEventListener('click',saveTrackList);
 $('clearPlayer').addEventListener('click',()=>{
   if(embedController){try{embedController.destroy();}catch(_){}embedController=null;}
-  playlistUrl='';currentTrackUri='';trackGeneration++;spotifyRunning=false;playing=false;positionMs=0;durationMs=0;lastArtworkUrl='';
+  playlistUrl='';currentTrackUri='';trackQueue=[];queueIndex=-1;$('trackList').value='';trackGeneration++;spotifyRunning=false;playing=false;positionMs=0;durationMs=0;lastArtworkUrl='';
   $('playlistUrl').value='';$('spotifyPlayer').textContent='Paste a Spotify playlist URL to get started.';$('trackTitle').textContent='Nothing playing yet';$('trackArtist').textContent='Load a playlist above.';$('cover').hidden=true;$('cover').removeAttribute('src');updateProgress();
   if(writer){queuePacketList([[PKT_HOST_CLEAR_ART,new Uint8Array(0)],[PKT_HOST_SHUFFLE_STATUS,new Uint8Array([0])]],2).catch(e=>log(e.message));sendStatus(true).catch(e=>log(e.message));}
   log('Playlist cleared.');
