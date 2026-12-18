@@ -91,7 +91,7 @@ const $=id=>document.getElementById(id);
 
 let port=null, reader=null, writer=null, readTask=null;
 let txSequence=1, rxBuffer=new Uint8Array(0), writeChain=Promise.resolve(), closing=false;
-let iframeAPI=null, embedController=null, playlistUrl='', currentTrackUri='', trackGeneration=0;
+let iframeAPI=null, embedController=null, playlistUrl='', currentTrackUri='', trackGeneration=0, lastUnsupportedUri='';
 let trackQueue=[], queueIndex=-1;
 let spotifyRunning=false, playing=false, positionMs=0, durationMs=0, positionUpdatedAt=0;
 let statusTimer=null, lastStatusSent=0, statusSendPending=false, lastArtworkUrl='';
@@ -223,7 +223,7 @@ async function loadPlaylist(){
     iframeAPI.createController($('spotifyPlayer'),{url:playlistUrl,width:'100%',height:352},controller=>{
       embedController=controller;
       controller.addListener('ready',()=>{log('Spotify playlist player ready. Start a track inside the player.');sendStatus(true).catch(e=>log(e.message));});
-      controller.addListener('playback_started',event=>{const uri=event&&event.data&&event.data.playingURI;if(uri){handleCurrentTrack(uri);const found=trackQueue.indexOf(uri);if(found>=0)queueIndex=found;}playing=true;positionUpdatedAt=performance.now();sendStatus(true).catch(e=>log(e.message));});
+      controller.addListener('playback_started',event=>{const uri=event&&event.data&&event.data.playingURI;if(uri){handleCurrentTrack(uri);const normalized=normalizeTrackReference(uri);const found=normalized?trackQueue.indexOf(normalized):-1;if(found>=0)queueIndex=found;}playing=true;positionUpdatedAt=performance.now();sendStatus(true).catch(e=>log(e.message));});
       controller.addListener('playback_update',event=>{const data=event&&event.data?event.data:{};playing=!data.isPaused;positionMs=Math.max(0,Number(data.position)||0);durationMs=Math.max(0,Number(data.duration)||0);positionUpdatedAt=performance.now();if(data.playingURI&&data.playingURI!==currentTrackUri)handleCurrentTrack(data.playingURI);updateProgress();sendStatus(false).catch(e=>log(e.message));});
     });
     log('Loading playlist embed.');
@@ -231,12 +231,29 @@ async function loadPlaylist(){
 }
 
 /* ---------- Track metadata / Japanese title and artist bitmaps ---------- */
-function spotifyTrackUrl(uri){const m=String(uri||'').match(/^spotify:track:([A-Za-z0-9]+)$/);return m?`https://open.spotify.com/track/${m[1]}`:null;}
+function spotifyTrackUrl(uri){
+  const raw=String(uri||'').trim();
+  const m=raw.match(/^spotify:track:([A-Za-z0-9]+)(?:[?#].*)?$/);
+  if(m)return `https://open.spotify.com/track/${m[1]}`;
+  const normalized=normalizeTrackReference(raw);
+  return normalized?`https://open.spotify.com/track/${normalized.split(':').pop()}`:null;
+}
 function mediaSessionArtist(){try{const md=navigator.mediaSession&&navigator.mediaSession.metadata;if(md){const artist=md.artist||'';const title=md.title||'';if(artist)return {artist,title};}}catch(_){}return null;}
 async function fetchJsonWithTimeout(url,timeoutMs=8000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{const response=await fetch(url,{mode:'cors',credentials:'omit',signal:controller.signal,cache:'force-cache'});if(!response.ok)throw new Error(`HTTP ${response.status}`);return await response.json();}finally{clearTimeout(timer);}}
 async function handleCurrentTrack(uri){
-  if(uri===currentTrackUri)return;const url=spotifyTrackUrl(uri);if(!url){log('Embed reported a non-track item; track artwork was not changed.');return;}
-  currentTrackUri=uri;const generation=++trackGeneration;let meta=metadataCache.get(url);
+  if(uri===currentTrackUri)return;
+  const url=spotifyTrackUrl(uri);
+  if(!url){
+    if(uri!==lastUnsupportedUri){
+      lastUnsupportedUri=uri;
+      log(`Embed reported a non-track item (${String(uri)}); artwork was left unchanged.`);
+    }
+    return;
+  }
+  lastUnsupportedUri='';
+  const trackMatch=url.match(/\/track\/([A-Za-z0-9]+)/);
+  currentTrackUri=trackMatch?`spotify:track:${trackMatch[1]}`:uri;
+  const generation=++trackGeneration;let meta=metadataCache.get(url);
   $('trackTitle').textContent='Loading track title…';$('trackArtist').textContent='Artist details are not provided by Spotify Embed.';
   try{
     if(!meta){const endpoint='https://open.spotify.com/oembed?url='+encodeURIComponent(url);meta=await fetchJsonWithTimeout(endpoint);metadataCache.set(url,meta);if(metadataCache.size>40)metadataCache.delete(metadataCache.keys().next().value);}
