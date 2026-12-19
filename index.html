@@ -375,8 +375,7 @@ function navigateTrack(direction){
   let index=queueIndex;
   if(index<0&&currentTrackUri)index=trackQueue.indexOf(currentTrackUri);
   if(index<0)index=direction>0?-1:trackQueue.length;
-  const next=index+direction;
-  if(next<0||next>=trackQueue.length){log('Track list boundary reached.');return;}
+  const next=(index+direction+trackQueue.length)%trackQueue.length;
   const uri=trackQueue[next];
   queueIndex=next;
   try{
