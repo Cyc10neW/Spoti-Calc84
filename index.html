@@ -24,6 +24,7 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
 .bar{height:6px;background:#344037;border-radius:10px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:var(--green)}.log{height:180px;overflow:auto;background:#080c09;border:1px solid #25342b;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#c6d5ca;white-space:pre-wrap}
 .notice{background:#252718;border:1px solid #65572b;border-radius:12px;padding:12px;color:#e9d99e;font-size:12px;margin-top:14px}.notice.info{background:#14241a;border-color:#28543a;color:#b8e7c6}.footer{margin-top:16px;color:var(--muted);font-size:12px}.led{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px}.led.ok{background:var(--green)}
 .feature-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.feature{background:#101713;border:1px solid #29382e;border-radius:10px;padding:9px 10px;font-size:12px;color:var(--muted)}.feature strong{display:block;color:#f3f7f4;font-size:12px;margin-bottom:2px}.mode-off{color:#e9d99e}
+.repeat-button{display:inline-flex;align-items:center;gap:8px}.repeat-button.active{background:var(--green);color:#041108;border-color:var(--green)}
 @media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:16px 12px 32px}.player{min-height:350px}.feature-list{grid-template-columns:1fr}}
 </style>
 </head>
@@ -35,22 +36,31 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
 </header>
 <div class="grid">
 <section class="card">
-  <h2>Spotify Playlist Player</h2>
-  <p class="small">Paste one Spotify playlist link. The playlist stays in Spotify's embedded player.</p>
-  <label for="playlistUrl">Spotify playlist URL</label>
-  <input id="playlistUrl" class="field" placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
-  <label for="trackList">Optional track order for calculator Next/Previous</label>
-  <textarea id="trackList" class="field" placeholder="Paste one Spotify track URL or URI per line."></textarea>
-  <div class="small">For calculator skipping, provide the playlist's track links in order. This is a manual list; Spotify's Embed API does not expose playlist contents.</div>
-  <div class="row" style="margin-top:10px"><button id="loadPlayer">Load Playlist</button><button id="saveTrackList" class="secondary">Use Track List</button><button id="clearPlayer" class="secondary">Clear</button></div>
-  <div id="spotifyPlayer" class="player" style="margin-top:14px;display:grid;place-items:center;color:var(--muted);padding:12px;text-align:center">Paste a playlist URL to get started.</div>
+  <h2>Spotify Track Player</h2>
+  <p class="small">Paste individual Spotify track links below. You do not need a playlist URL.</p>
+  <label for="trackList">Spotify track links (one per line)</label>
+  <textarea id="trackList" class="field" placeholder="https://open.spotify.com/track/...
+spotify:track:..."></textarea>
+  <div class="small">Paste tracks in the order you want Next and Previous to follow. You can paste just one track if you only want to play that song.</div>
+  <div class="row" style="margin-top:10px">
+    <button id="saveTrackList">Load Track List</button>
+    <button id="clearPlayer" class="secondary">Clear</button>
+  </div>
+  <div id="spotifyPlayer" class="player" style="margin-top:14px;display:grid;place-items:center;color:var(--muted);padding:12px;text-align:center">Paste one or more Spotify track links to get started.</div>
   <div class="info">
     <img id="cover" class="cover" alt="Album artwork" hidden>
-    <div class="track"><strong id="trackTitle">Nothing playing yet</strong><span id="trackArtist">Load a playlist above.</span></div>
+    <div class="track"><strong id="trackTitle">Nothing playing yet</strong><span id="trackArtist">Load a track list above.</span></div>
   </div>
   <div class="bar"><i id="progress"></i></div>
   <div class="row" style="justify-content:space-between"><span id="elapsed" class="small">0:00</span><span id="duration" class="small">0:00</span></div>
-  <div class="notice info">The calculator's 2nd key controls Play/Pause. Next/Previous can be tested with the optional ordered track list above. It switches the embed to an individual track; it does not control Spotify's separate app or its queue. Repeat, shuffle and volume remain unavailable.</div>
+  <div class="row" style="margin-top:12px">
+    <button id="repeatOneToggle" class="secondary repeat-button" type="button" aria-pressed="false">
+      <span id="repeatOneIcon">↻</span>
+      <span id="repeatOneLabel">Repeat One: OFF</span>
+    </button>
+    <span id="repeatOneStatus" class="small">Current track will not repeat.</span>
+  </div>
+  <div class="notice info">The calculator's 2nd key controls Play/Pause. Left/Right navigate the loaded track list. ALPHA toggles Repeat One. Repeat One restarts the current track when it reaches the end. Shuffle and volume remain unavailable.</div>
 </section>
 <section class="card">
   <h2>Calculator Connection</h2>
@@ -60,9 +70,9 @@ button,input{font:inherit}button{border:0;border-radius:999px;padding:10px 16px;
   <h2 style="margin-top:20px">Calculator feature support</h2>
   <div class="feature-list">
     <div class="feature"><strong>2nd · Play/Pause</strong><span style="color:var(--green)">Supported</span></div>
-    <div class="feature"><strong>Left / Right · Track skip</strong><span class="mode-off">Experimental · track list required</span></div>
-    <div class="feature"><strong>ALPHA · Repeat</strong><span class="mode-off">Not exposed by Embed API</span></div>
-    <div class="feature"><strong>Y= · Shuffle</strong><span class="mode-off">Not exposed by Embed API</span></div>
+    <div class="feature"><strong>Left / Right · Track skip</strong><span style="color:var(--green)">Supported · track list required</span></div>
+    <div class="feature"><strong>ALPHA · Repeat One</strong><span style="color:var(--green)">Supported · custom repeat</span></div>
+    <div class="feature"><strong>Y= · Shuffle</strong><span class="mode-off">Not supported</span></div>
     <div class="feature"><strong>Up / Down · Volume</strong><span class="mode-off">Use player / Chromebook</span></div>
     <div class="feature"><strong>Japanese text & artwork</strong><span style="color:var(--green)">Transfer supported</span></div>
   </div>
@@ -91,9 +101,10 @@ const $=id=>document.getElementById(id);
 
 let port=null, reader=null, writer=null, readTask=null;
 let txSequence=1, rxBuffer=new Uint8Array(0), writeChain=Promise.resolve(), closing=false;
-let iframeAPI=null, embedController=null, playlistUrl='', currentTrackUri='', trackGeneration=0, lastUnsupportedUri='';
+let iframeAPI=null, embedController=null, currentTrackUri='', trackGeneration=0, lastUnsupportedUri='';
 let trackQueue=[], queueIndex=-1;
 let spotifyRunning=false, playing=false, positionMs=0, durationMs=0, positionUpdatedAt=0;
+let repeatOne=false, repeatReloading=false;
 let statusTimer=null, lastStatusSent=0, statusSendPending=false, lastArtworkUrl='';
 const metadataCache=new Map(), artworkCache=new Map();
 const ART_CACHE_LIMIT=10;
@@ -119,7 +130,6 @@ function queuePacketList(items,framesPerWrite=4){
       if(!writer)throw new Error('Calculator disconnected during transfer');
       const batch=frames.slice(i,i+framesPerWrite);
       await writer.write(concatFrames(batch));
-      /* Yield to the browser event loop between 256-byte batches. */
       await delay(0);
     }
   });
@@ -155,18 +165,20 @@ async function readSerialLoop(activePort){
     while(true){const {value,done}=await localReader.read();if(done)break;if(value)consumeSerialBytes(value);}
   }catch(error){if(!closing)log('USB read error: '+(error.message||error));}
   finally{
-    if(localReader){if(reader===localReader)reader=null;try{localReader.releaseLock();}catch(_){} }
+    if(localReader){if(reader===localReader)reader=null;try{localReader.releaseLock();}catch(_){}}
     if(!closing&&port===activePort){log('USB reader stopped.');readTask=null;await disconnectCalculator(true);}
   }
 }
-async function disconnectCalculator(fromReader=false){if(closing)return;closing=true;
+async function disconnectCalculator(fromReader=false){
+  if(closing)return;closing=true;
   const oldPort=port,oldReader=reader,oldWriter=writer,oldTask=readTask;
   port=null;reader=null;writer=null;readTask=null;
   if(statusTimer){clearInterval(statusTimer);statusTimer=null;}
-  try{if(oldReader){try{await oldReader.cancel();}catch(_){}}
+  try{
+    if(oldReader){try{await oldReader.cancel();}catch(_){}}
     if(oldTask&&!fromReader){try{await oldTask;}catch(_){}}
     if(oldWriter){try{await oldWriter.close();}catch(_){}try{oldWriter.releaseLock();}catch(_){}}
-    if(oldPort){try{await oldPort.close();}catch(_){} }
+    if(oldPort){try{await oldPort.close();}catch(_){}}
   }finally{rxBuffer=new Uint8Array(0);writeChain=Promise.resolve();setConnection(false,'Calculator disconnected');closing=false;log('USB disconnected.');}
 }
 function appendBytes(a,b){const out=new Uint8Array(a.length+b.length);out.set(a);out.set(b,a.length);return out;}
@@ -183,7 +195,6 @@ function consumeSerialBytes(bytes){
     if(len>PAYLOAD_SIZE){rxBuffer=rxBuffer.slice(1);continue;}
     const packet=rxBuffer.slice(0,PACKET_SIZE),sequence=new DataView(packet.buffer).getUint16(4,true);
     rxBuffer=rxBuffer.slice(PACKET_SIZE);
-    /* Current calculator firmware appends one zero padding byte to its 64-byte TX frame. */
     if(rxBuffer.length&&rxBuffer[0]===0)rxBuffer=rxBuffer.slice(1);
     handleCalculatorPacket(packet[3],packet.slice(8,8+len),sequence);
   }
@@ -199,77 +210,162 @@ function handleCalculatorPacket(type,payload,sequence){
 
 /* ---------- Accurate status sent to the current firmware ---------- */
 function currentPosition(){if(!playing)return positionMs;return Math.min(durationMs||Infinity,positionMs+Math.max(0,performance.now()-positionUpdatedAt));}
-function sendStatus(force){if(!writer)return Promise.resolve();const now=performance.now();if(!force&&now-lastStatusSent<220)return Promise.resolve();if(statusSendPending)return Promise.resolve();lastStatusSent=now;statusSendPending=true;
+function sendStatus(force){
+  if(!writer)return Promise.resolve();
+  const now=performance.now();
+  if(!force&&now-lastStatusSent<220)return Promise.resolve();
+  if(statusSendPending)return Promise.resolve();
+  lastStatusSent=now;statusSendPending=true;
   const pos=Math.max(0,Math.floor(currentPosition())),duration=Math.max(0,Math.floor(durationMs));
   const payload=new Uint8Array(12),v=new DataView(payload.buffer);
-  payload[0]=spotifyRunning?1:0;payload[1]=playing?PLAYER_PLAYING:PLAYER_PAUSED;payload[2]=0;payload[3]=0; // repeat mode is NONE: Embed API cannot control it.
+  payload[0]=spotifyRunning?1:0;payload[1]=playing?PLAYER_PLAYING:PLAYER_PAUSED;payload[2]=0;payload[3]=0;
   v.setUint32(4,pos>>>0,true);v.setUint32(8,duration>>>0,true);
   return queuePacketList([[PKT_HOST_SHUFFLE_STATUS,new Uint8Array([0])],[PKT_HOST_STATUS,payload]],2).finally(()=>{statusSendPending=false;});
 }
 function formatTime(ms){const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
 function updateProgress(){const pos=currentPosition();$('elapsed').textContent=formatTime(pos);$('duration').textContent=formatTime(durationMs);$('progress').style.width=durationMs?`${Math.min(100,pos/durationMs*100)}%`:'0%';}
 
-/* ---------- Playlist-only Spotify embed ---------- */
-function validatePlaylistUrl(raw){try{const url=new URL(raw.trim());if(url.hostname!=='open.spotify.com')return null;const m=url.pathname.match(/^\/playlist\/([A-Za-z0-9]+)\/?$/);return m?`https://open.spotify.com/playlist/${m[1]}`:null;}catch(_){return null;}}
-window.onSpotifyIframeApiReady=function(api){iframeAPI=api;log('Spotify Embed API ready.');};
-async function loadPlaylist(){
-  const url=validatePlaylistUrl($('playlistUrl').value);
-  if(!url){log('Enter a valid Spotify playlist URL.');return;}
-  if(!iframeAPI){log('Spotify Embed API is still loading. Try again shortly.');return;}
-  playlistUrl=url;currentTrackUri='';trackGeneration++;spotifyRunning=true;playing=false;positionMs=0;durationMs=0;updateProgress();
-  if(embedController){try{embedController.destroy();}catch(_){}embedController=null;}
-  $('spotifyPlayer').innerHTML='';$('trackTitle').textContent='Playlist loaded';$('trackArtist').textContent='Start playback inside Spotify.';$('cover').hidden=true;$('cover').removeAttribute('src');
+/* ---------- Spotify track player ---------- */
+function normalizeTrackReference(value){
+  const raw=String(value||'').trim();
+  const uriMatch=raw.match(/^spotify:track:([A-Za-z0-9]+)$/);
+  if(uriMatch)return `spotify:track:${uriMatch[1]}`;
   try{
-    iframeAPI.createController($('spotifyPlayer'),{url:playlistUrl,width:'100%',height:352},controller=>{
-      embedController=controller;
-      controller.addListener('ready',()=>{log('Spotify playlist player ready. Start a track inside the player.');sendStatus(true).catch(e=>log(e.message));});
-      controller.addListener('playback_started',event=>{const uri=event&&event.data&&event.data.playingURI;if(uri){handleCurrentTrack(uri);const normalized=normalizeTrackReference(uri);const found=normalized?trackQueue.indexOf(normalized):-1;if(found>=0)queueIndex=found;}playing=true;positionUpdatedAt=performance.now();sendStatus(true).catch(e=>log(e.message));});
-      controller.addListener('playback_update',event=>{const data=event&&event.data?event.data:{};playing=!data.isPaused;positionMs=Math.max(0,Number(data.position)||0);durationMs=Math.max(0,Number(data.duration)||0);positionUpdatedAt=performance.now();if(data.playingURI&&data.playingURI!==currentTrackUri)handleCurrentTrack(data.playingURI);updateProgress();sendStatus(false).catch(e=>log(e.message));});
-    });
-    log('Loading playlist embed.');
-  }catch(error){spotifyRunning=false;log('Spotify embed error: '+(error.message||error));}
+    const url=new URL(raw);
+    if(url.hostname!=='open.spotify.com')return null;
+    const match=url.pathname.match(/^\/track\/([A-Za-z0-9]+)\/?$/);
+    return match?`spotify:track:${match[1]}`:null;
+  }catch(_){return null;}
 }
-
-/* ---------- Track metadata / Japanese title and artist bitmaps ---------- */
 function spotifyTrackUrl(uri){
-  const raw=String(uri||'').trim();
-  const m=raw.match(/^spotify:track:([A-Za-z0-9]+)(?:[?#].*)?$/);
-  if(m)return `https://open.spotify.com/track/${m[1]}`;
-  const normalized=normalizeTrackReference(raw);
+  const normalized=normalizeTrackReference(uri);
   return normalized?`https://open.spotify.com/track/${normalized.split(':').pop()}`:null;
 }
-function mediaSessionArtist(){try{const md=navigator.mediaSession&&navigator.mediaSession.metadata;if(md){const artist=md.artist||'';const title=md.title||'';if(artist)return {artist,title};}}catch(_){}return null;}
-async function fetchJsonWithTimeout(url,timeoutMs=8000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{const response=await fetch(url,{mode:'cors',credentials:'omit',signal:controller.signal,cache:'force-cache'});if(!response.ok)throw new Error(`HTTP ${response.status}`);return await response.json();}finally{clearTimeout(timer);}}
-async function handleCurrentTrack(uri){
-  if(uri===currentTrackUri)return;
-  const url=spotifyTrackUrl(uri);
-  if(!url){
-    if(uri!==lastUnsupportedUri){
-      lastUnsupportedUri=uri;
-      log(`Embed reported a non-track item (${String(uri)}); artwork was left unchanged.`);
+window.onSpotifyIframeApiReady=function(api){iframeAPI=api;log('Spotify Embed API ready.');};
+
+function attachSpotifyListeners(controller,label){
+  controller.addListener('ready',()=>{
+    log(`${label} player ready.`);
+    sendStatus(true).catch(e=>log(e.message));
+  });
+  controller.addListener('playback_started',event=>{
+    const uri=event&&event.data&&event.data.playingURI;
+    if(uri){
+      handleCurrentTrack(uri);
+      const normalized=normalizeTrackReference(uri);
+      const found=normalized?trackQueue.indexOf(normalized):-1;
+      if(found>=0)queueIndex=found;
     }
-    return;
-  }
-  lastUnsupportedUri='';
-  const trackMatch=url.match(/\/track\/([A-Za-z0-9]+)/);
-  currentTrackUri=trackMatch?`spotify:track:${trackMatch[1]}`:uri;
-  const generation=++trackGeneration;let meta=metadataCache.get(url);
-  $('trackTitle').textContent='Loading track title…';$('trackArtist').textContent='Artist details are not provided by Spotify Embed.';
+    playing=true;positionUpdatedAt=performance.now();
+    sendStatus(true).catch(e=>log(e.message));
+  });
+  controller.addListener('playback_update',event=>{
+    const data=event&&event.data?event.data:{};
+    playing=!data.isPaused;
+    positionMs=Math.max(0,Number(data.position)||0);
+    durationMs=Math.max(0,Number(data.duration)||0);
+    positionUpdatedAt=performance.now();
+    if(data.playingURI&&data.playingURI!==currentTrackUri)handleCurrentTrack(data.playingURI);
+    maybeRepeatCurrentTrack(data);
+    updateProgress();
+    sendStatus(false).catch(e=>log(e.message));
+  });
+}
+function createSpotifyPlayer(uri,label){
+  if(!iframeAPI){log('Spotify Embed API is still loading. Wait a moment and try again.');return false;}
+  const url=spotifyTrackUrl(uri);
+  if(!url){log('Invalid Spotify track link.');return false;}
+  if(embedController){try{embedController.destroy();}catch(_){}embedController=null;}
+  $('spotifyPlayer').innerHTML='';
+  currentTrackUri=normalizeTrackReference(uri);
+  trackGeneration++;
+  repeatReloading=false;
+  spotifyRunning=true;playing=false;positionMs=0;durationMs=0;
+  updateProgress();
   try{
-    if(!meta){const endpoint='https://open.spotify.com/oembed?url='+encodeURIComponent(url);meta=await fetchJsonWithTimeout(endpoint);metadataCache.set(url,meta);if(metadataCache.size>40)metadataCache.delete(metadataCache.keys().next().value);}
+    iframeAPI.createController($('spotifyPlayer'),{url,width:'100%',height:352},controller=>{
+      embedController=controller;
+      attachSpotifyListeners(controller,label);
+    });
+    log(`Loading ${label.toLowerCase()} embed.`);
+    return true;
+  }catch(error){
+    spotifyRunning=false;
+    log('Spotify embed error: '+(error.message||error));
+    return false;
+  }
+}
+function loadFirstTrack(){
+  if(!trackQueue.length)return;
+  queueIndex=0;
+  const uri=trackQueue[0];
+  if(createSpotifyPlayer(uri,'Track')){
+    $('trackTitle').textContent='Track loaded';
+    $('trackArtist').textContent='Press Play inside the Spotify player if playback does not start.';
+  }
+}
+/* ---------- Track metadata / Japanese title and artist bitmaps ---------- */
+function mediaSessionArtist(){
+  try{
+    const md=navigator.mediaSession&&navigator.mediaSession.metadata;
+    if(md){
+      const artist=md.artist||'',title=md.title||'';
+      if(artist)return {artist,title};
+    }
+  }catch(_){}
+  return null;
+}
+async function fetchJsonWithTimeout(url,timeoutMs=8000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const response=await fetch(url,{mode:'cors',credentials:'omit',signal:controller.signal,cache:'force-cache'});
+    if(!response.ok)throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  }finally{clearTimeout(timer);}
+}
+async function handleCurrentTrack(uri){
+  const normalized=normalizeTrackReference(uri);
+  if(!normalized)return;
+  if(normalized===currentTrackUri)return;
+  currentTrackUri=normalized;
+  const url=spotifyTrackUrl(normalized);
+  if(!url)return;
+  const found=trackQueue.indexOf(normalized);
+  if(found>=0)queueIndex=found;
+  repeatReloading=false;
+  const generation=++trackGeneration;
+  let meta=metadataCache.get(url);
+  $('trackTitle').textContent='Loading track title…';
+  $('trackArtist').textContent='Artist details are not provided by Spotify Embed.';
+  try{
+    if(!meta){
+      const endpoint='https://open.spotify.com/oembed?url='+encodeURIComponent(url);
+      meta=await fetchJsonWithTimeout(endpoint);
+      metadataCache.set(url,meta);
+      if(metadataCache.size>40)metadataCache.delete(metadataCache.keys().next().value);
+    }
     if(generation!==trackGeneration)return;
-    const session=mediaSessionArtist();const title=(session&&session.title)||meta.title||'Spotify track';const artist=(session&&session.artist)||'';const imageUrl=meta.thumbnail_url||'';
-    $('trackTitle').textContent=title;$('trackArtist').textContent=artist||'Artist details are not provided by Spotify Embed.';
+    const session=mediaSessionArtist();
+    const title=(session&&session.title)||meta.title||'Spotify track';
+    const artist=(session&&session.artist)||'';
+    const imageUrl=meta.thumbnail_url||'';
+    $('trackTitle').textContent=title;
+    $('trackArtist').textContent=artist||'Artist details are not provided by Spotify Embed.';
     await sendPacket(PKT_HOST_CLEAR_ART).catch(e=>log('Clear-art packet: '+e.message));
-    /* The calculator was just cleared, so the previous-cover cache must be invalidated.
-       Otherwise a track sharing the same album art would be incorrectly skipped. */
     lastArtworkUrl='';
     await sendText(PKT_HOST_TITLE,title).catch(e=>log('Title text packet: '+e.message));
     await sendText(PKT_HOST_ARTIST,artist).catch(e=>log('Artist text packet: '+e.message));
     await sendJapaneseBitmap(title,PKT_HOST_TITLE_BITMAP_BEGIN,PKT_HOST_TITLE_BITMAP_DATA,PKT_HOST_TITLE_BITMAP_END,TITLE_W,TITLE_H,16,2);
     await sendJapaneseBitmap(artist,PKT_HOST_ARTIST_BITMAP_BEGIN,PKT_HOST_ARTIST_BITMAP_DATA,PKT_HOST_ARTIST_BITMAP_END,ARTIST_W,ARTIST_H,10,1);
     if(generation!==trackGeneration)return;
-    if(imageUrl){$('cover').src=imageUrl;$('cover').hidden=false;await sendArtwork(imageUrl,generation);}else{$('cover').hidden=true;log('Spotify oEmbed did not include a thumbnail for this track.');}
+    if(imageUrl){
+      $('cover').src=imageUrl;
+      $('cover').hidden=false;
+      await sendArtwork(imageUrl,generation);
+    }else{
+      $('cover').hidden=true;
+      log('Spotify oEmbed did not include a thumbnail for this track.');
+    }
     log('Track metadata sent: '+title);
   }catch(error){
     if(generation!==trackGeneration)return;
@@ -282,20 +378,76 @@ async function handleCurrentTrack(uri){
       await sendText(PKT_HOST_ARTIST,'');
       await sendJapaneseBitmap('Track metadata unavailable',PKT_HOST_TITLE_BITMAP_BEGIN,PKT_HOST_TITLE_BITMAP_DATA,PKT_HOST_TITLE_BITMAP_END,TITLE_W,TITLE_H,14,2);
       await sendJapaneseBitmap('',PKT_HOST_ARTIST_BITMAP_BEGIN,PKT_HOST_ARTIST_BITMAP_DATA,PKT_HOST_ARTIST_BITMAP_END,ARTIST_W,ARTIST_H,10,1);
-    }catch(_){ }
-    log('Track metadata request failed: '+(error.message||error)+'. Spotify Embed reports the track URI, while oEmbed supplies the title and thumbnail when its request is available.');
+    }catch(_){}
+    log('Track metadata request failed: '+(error.message||error));
   }
 }
-function wrapText(ctx,text,maxWidth,maxLines){const lines=[];let line='';for(const ch of Array.from(text||'')){const next=line+ch;if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=ch;}else line=next;}if(line)lines.push(line);if(lines.length>maxLines){lines.length=maxLines;let last=lines[maxLines-1];while(last&&ctx.measureText(last+'…').width>maxWidth)last=last.slice(0,-1);lines[maxLines-1]=last+'…';}return lines;}
-async function makeMonoBitmap(text,width,height,fontSize,maxLines){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);try{await document.fonts.load(`${fontSize}px "Noto Sans JP"`);}catch(_){}const family='"Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';let sizeUsed=null,lines=[];for(let size=fontSize;size>=8;size--){ctx.font=`${size}px ${family}`;const test=wrapText(ctx,text,width,maxLines);if(test.length*(size+2)<=height){sizeUsed=size;lines=test;break;}}if(sizeUsed===null){sizeUsed=8;ctx.font=`${sizeUsed}px ${family}`;lines=wrapText(ctx,text,width,maxLines);}ctx.font=`${sizeUsed}px ${family}`;ctx.fillStyle='#fff';ctx.textBaseline='top';const lh=sizeUsed+2,top=Math.max(0,Math.floor((height-lines.length*lh)/2));lines.forEach((line,i)=>ctx.fillText(line,0,top+i*lh,width));const rgba=ctx.getImageData(0,0,width,height).data,stride=Math.ceil(width/8),packed=new Uint8Array(stride*height);for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(rgba[(y*width+x)*4]>90)packed[y*stride+(x>>3)]|=0x80>>(x&7);return packed;}
-async function sendJapaneseBitmap(text,beginType,dataType,endType,width,height,fontSize,maxLines){if(!writer)return;const bitmap=await makeMonoBitmap(text,width,height,fontSize,maxLines);const packets=[[beginType,u16Payload(width,height)]];for(let offset=0;offset<bitmap.length;offset+=53){const chunk=bitmap.slice(offset,Math.min(offset+53,bitmap.length)),payload=new Uint8Array(3+chunk.length),view=new DataView(payload.buffer);view.setUint16(0,offset,true);payload[2]=chunk.length;payload.set(chunk,3);packets.push([dataType,payload]);}packets.push([endType,new Uint8Array(0)]);await queuePacketList(packets,4);}
+function wrapText(ctx,text,maxWidth,maxLines){
+  const lines=[];let line='';
+  for(const ch of Array.from(text||'')){
+    const next=line+ch;
+    if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=ch;}
+    else line=next;
+  }
+  if(line)lines.push(line);
+  if(lines.length>maxLines){
+    lines.length=maxLines;
+    let last=lines[maxLines-1];
+    while(last&&ctx.measureText(last+'…').width>maxWidth)last=last.slice(0,-1);
+    lines[maxLines-1]=last+'…';
+  }
+  return lines;
+}
+async function makeMonoBitmap(text,width,height,fontSize,maxLines){
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
+  try{await document.fonts.load(`${fontSize}px "Noto Sans JP"`);}catch(_){}
+  const family='"Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
+  let sizeUsed=null,lines=[];
+  for(let size=fontSize;size>=8;size--){
+    ctx.font=`${size}px ${family}`;
+    const test=wrapText(ctx,text,width,maxLines);
+    if(test.length*(size+2)<=height){sizeUsed=size;lines=test;break;}
+  }
+  if(sizeUsed===null){
+    sizeUsed=8;ctx.font=`${sizeUsed}px ${family}`;
+    lines=wrapText(ctx,text,width,maxLines);
+  }
+  ctx.font=`${sizeUsed}px ${family}`;
+  ctx.fillStyle='#fff';ctx.textBaseline='top';
+  const lh=sizeUsed+2,top=Math.max(0,Math.floor((height-lines.length*lh)/2));
+  lines.forEach((line,i)=>ctx.fillText(line,0,top+i*lh,width));
+  const rgba=ctx.getImageData(0,0,width,height).data;
+  const stride=Math.ceil(width/8),packed=new Uint8Array(stride*height);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(rgba[(y*width+x)*4]>90)packed[y*stride+(x>>3)]|=0x80>>(x&7);
+  }
+  return packed;
+}
+async function sendJapaneseBitmap(text,beginType,dataType,endType,width,height,fontSize,maxLines){
+  if(!writer)return;
+  const bitmap=await makeMonoBitmap(text,width,height,fontSize,maxLines);
+  const packets=[[beginType,u16Payload(width,height)]];
+  for(let offset=0;offset<bitmap.length;offset+=53){
+    const chunk=bitmap.slice(offset,Math.min(offset+53,bitmap.length));
+    const payload=new Uint8Array(3+chunk.length),view=new DataView(payload.buffer);
+    view.setUint16(0,offset,true);payload[2]=chunk.length;payload.set(chunk,3);
+    packets.push([dataType,payload]);
+  }
+  packets.push([endType,new Uint8Array(0)]);
+  await queuePacketList(packets,4);
+}
 
 /* ---------- 224-color conversion and Windows-compatible LZSS encoder ---------- */
 function rgb1555(r,g,b){return ((r&255)>>3)<<10|((g&255)>>3)<<5|(b&255)>>3;}
 function convertArtwork(rgba){
-  /* Weighted median-cut palette: 224 adaptive colors at the original 80x80 size. */
   const histogram=new Map();
-  for(let i=0;i<ART_PIXELS;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2],key=(r<<16)|(g<<8)|b;histogram.set(key,(histogram.get(key)||0)+1);}
+  for(let i=0;i<ART_PIXELS;i++){
+    const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2],key=(r<<16)|(g<<8)|b;
+    histogram.set(key,(histogram.get(key)||0)+1);
+  }
   const colors=Array.from(histogram,([key,count])=>({r:(key>>16)&255,g:(key>>8)&255,b:key&255,count}));
   const boxes=[colors];
   while(boxes.length<ART_COLORS){
@@ -303,35 +455,153 @@ function convertArtwork(rgba){
     for(let bi=0;bi<boxes.length;bi++){
       const box=boxes[bi];if(box.length<2)continue;
       let rmin=255,rmax=0,gmin=255,gmax=0,bmin=255,bmax=0,population=0;
-      for(const c of box){rmin=Math.min(rmin,c.r);rmax=Math.max(rmax,c.r);gmin=Math.min(gmin,c.g);gmax=Math.max(gmax,c.g);bmin=Math.min(bmin,c.b);bmax=Math.max(bmax,c.b);population+=c.count;}
-      const ranges=[rmax-rmin,gmax-gmin,bmax-bmin];let channel=0;if(ranges[1]>ranges[channel])channel=1;if(ranges[2]>ranges[channel])channel=2;
-      const score=ranges[channel]*population;if(score>bestScore){bestScore=score;chosen=bi;chosenChannel=['r','g','b'][channel];}
+      for(const c of box){
+        rmin=Math.min(rmin,c.r);rmax=Math.max(rmax,c.r);
+        gmin=Math.min(gmin,c.g);gmax=Math.max(gmax,c.g);
+        bmin=Math.min(bmin,c.b);bmax=Math.max(bmax,c.b);
+        population+=c.count;
+      }
+      const ranges=[rmax-rmin,gmax-gmin,bmax-bmin];
+      let channel=0;
+      if(ranges[1]>ranges[channel])channel=1;
+      if(ranges[2]>ranges[channel])channel=2;
+      const score=ranges[channel]*population;
+      if(score>bestScore){bestScore=score;chosen=bi;chosenChannel=['r','g','b'][channel];}
     }
     if(chosen<0)break;
     const box=boxes[chosen];box.sort((a,b)=>a[chosenChannel]-b[chosenChannel]);
-    const total=box.reduce((sum,c)=>sum+c.count,0);let running=0,split=1;
-    for(let i=0;i<box.length-1;i++){running+=box[i].count;if(running>=total/2){split=i+1;break;}}
+    const total=box.reduce((sum,c)=>sum+c.count,0);
+    let running=0,split=1;
+    for(let i=0;i<box.length-1;i++){
+      running+=box[i].count;
+      if(running>=total/2){split=i+1;break;}
+    }
     if(split<=0||split>=box.length)break;
     boxes.splice(chosen,1,box.slice(0,split),box.slice(split));
   }
-  const paletteRgb=boxes.map(box=>{let r=0,g=0,b=0,n=0;for(const c of box){r+=c.r*c.count;g+=c.g*c.count;b+=c.b*c.count;n+=c.count;}return [Math.round(r/n),Math.round(g/n),Math.round(b/n)];});
+  const paletteRgb=boxes.map(box=>{
+    let r=0,g=0,b=0,n=0;
+    for(const c of box){r+=c.r*c.count;g+=c.g*c.count;b+=c.b*c.count;n+=c.count;}
+    return [Math.round(r/n),Math.round(g/n),Math.round(b/n)];
+  });
   while(paletteRgb.length<ART_COLORS)paletteRgb.push(paletteRgb[paletteRgb.length-1]||[0,0,0]);
-  const palette=new Uint16Array(ART_COLORS);for(let i=0;i<ART_COLORS;i++)palette[i]=rgb1555(...paletteRgb[i]);
+  const palette=new Uint16Array(ART_COLORS);
+  for(let i=0;i<ART_COLORS;i++)palette[i]=rgb1555(...paletteRgb[i]);
   const nearest=new Map(),pixels=new Uint8Array(ART_PIXELS);
-  for(let i=0;i<ART_PIXELS;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2],key=(r<<16)|(g<<8)|b;let index=nearest.get(key);if(index===undefined){let best=Infinity;index=0;for(let j=0;j<paletteRgb.length;j++){const p=paletteRgb[j],dr=r-p[0],dg=g-p[1],db=b-p[2],distance=dr*dr*2+dg*dg*4+db*db*3;if(distance<best){best=distance;index=j;}}nearest.set(key,index);}pixels[i]=index+ART_PALETTE_OFFSET;}
+  for(let i=0;i<ART_PIXELS;i++){
+    const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2],key=(r<<16)|(g<<8)|b;
+    let index=nearest.get(key);
+    if(index===undefined){
+      let best=Infinity;index=0;
+      for(let j=0;j<paletteRgb.length;j++){
+        const p=paletteRgb[j],dr=r-p[0],dg=g-p[1],db=b-p[2];
+        const distance=dr*dr*2+dg*dg*4+db*db*3;
+        if(distance<best){best=distance;index=j;}
+      }
+      nearest.set(key,index);
+    }
+    pixels[i]=index+ART_PALETTE_OFFSET;
+  }
   return {palette,pixels};
 }
 function encodeLzss(pixels){
   const total=pixels.length,index=new Map(),tokens=[];let pos=0;
   function keyAt(p){return (pixels[p]<<16)|(pixels[p+1]<<8)|pixels[p+2];}
-  function addPosition(p){if(p+2>=total)return;const key=keyAt(p);let list=index.get(key);if(!list){list=[];index.set(key,list);}list.push(p);while(list.length&&p-list[0]>4096)list.shift();}
-  while(pos<total){let bestLength=0,bestDistance=0;if(pos+2<total){const candidates=index.get(keyAt(pos));if(candidates){let checked=0;for(let ci=candidates.length-1;ci>=0;ci--){const candidate=candidates[ci],distance=pos-candidate;if(distance<=0)continue;if(distance>4096)break;if(++checked>64)break;const limit=Math.min(18,total-pos);let length=3;while(length<limit&&pixels[candidate+length]===pixels[pos+length])length++;if(length>bestLength){bestLength=length;bestDistance=distance;if(length===limit)break;}}}}
-    const oldPos=pos;if(bestLength>=3){const code=((bestDistance-1)<<4)|(bestLength-3);tokens.push({literal:false,value:code,outLength:bestLength});pos+=bestLength;}else{tokens.push({literal:true,value:pixels[pos],outLength:1});pos++;}for(let p=oldPos;p<pos;p++)addPosition(p);
+  function addPosition(p){
+    if(p+2>=total)return;
+    const key=keyAt(p);let list=index.get(key);
+    if(!list){list=[];index.set(key,list);}
+    list.push(p);
+    while(list.length&&p-list[0]>4096)list.shift();
   }
-  const groups=[];for(let i=0;i<tokens.length;i+=8){const group=tokens.slice(i,i+8);let flags=0,body=[],expanded=0;group.forEach((token,bit)=>{if(token.literal){flags|=1<<bit;body.push(token.value);}else{body.push(token.value&255,(token.value>>8)&255);}expanded+=token.outLength;});groups.push({data:new Uint8Array([group.length,flags,...body]),expanded});}
-  const segments=[];let segmentData=[],segmentOffset=0,expandedOffset=0;for(const group of groups){if(segmentData.length&&segmentData.length+group.data.length>54){segments.push({offset:segmentOffset,data:new Uint8Array(segmentData)});segmentData=[];segmentOffset=expandedOffset;}if(!segmentData.length)segmentOffset=expandedOffset;segmentData.push(...group.data);expandedOffset+=group.expanded;}if(segmentData.length)segments.push({offset:segmentOffset,data:new Uint8Array(segmentData)});if(expandedOffset!==total)throw new Error('LZSS encoder output-length mismatch');return segments;
+  while(pos<total){
+    let bestLength=0,bestDistance=0;
+    if(pos+2<total){
+      const candidates=index.get(keyAt(pos));
+      if(candidates){
+        let checked=0;
+        for(let ci=candidates.length-1;ci>=0;ci--){
+          const candidate=candidates[ci],distance=pos-candidate;
+          if(distance<=0)continue;
+          if(distance>4096)break;
+          if(++checked>64)break;
+          const limit=Math.min(18,total-pos);let length=3;
+          while(length<limit&&pixels[candidate+length]===pixels[pos+length])length++;
+          if(length>bestLength){
+            bestLength=length;bestDistance=distance;
+            if(length===limit)break;
+          }
+        }
+      }
+    }
+    const oldPos=pos;
+    if(bestLength>=3){
+      const code=((bestDistance-1)<<4)|(bestLength-3);
+      tokens.push({literal:false,value:code,outLength:bestLength});
+      pos+=bestLength;
+    }else{
+      tokens.push({literal:true,value:pixels[pos],outLength:1});pos++;
+    }
+    for(let p=oldPos;p<pos;p++)addPosition(p);
+  }
+  const groups=[];
+  for(let i=0;i<tokens.length;i+=8){
+    const group=tokens.slice(i,i+8);let flags=0,body=[],expanded=0;
+    group.forEach((token,bit)=>{
+      if(token.literal){flags|=1<<bit;body.push(token.value);}
+      else body.push(token.value&255,(token.value>>8)&255);
+      expanded+=token.outLength;
+    });
+    groups.push({data:new Uint8Array([group.length,flags,...body]),expanded});
+  }
+  const segments=[];let segmentData=[],segmentOffset=0,expandedOffset=0;
+  for(const group of groups){
+    if(segmentData.length&&segmentData.length+group.data.length>54){
+      segments.push({offset:segmentOffset,data:new Uint8Array(segmentData)});
+      segmentData=[];segmentOffset=expandedOffset;
+    }
+    if(!segmentData.length)segmentOffset=expandedOffset;
+    segmentData.push(...group.data);expandedOffset+=group.expanded;
+  }
+  if(segmentData.length)segments.push({offset:segmentOffset,data:new Uint8Array(segmentData)});
+  if(expandedOffset!==total)throw new Error('LZSS encoder output-length mismatch');
+  return segments;
 }
-function artPacketList(palette,pixels){const segments=encodeLzss(pixels),compressedSize=segments.reduce((n,s)=>n+s.data.length,0),rawPackets=Math.ceil(pixels.length/53),useCompressed=compressedSize<pixels.length&&segments.length<rawPackets;const packets=[];const head=new Uint8Array(4),hv=new DataView(head.buffer);head[0]=ART_W;head[1]=ART_H;hv.setUint16(2,ART_COLORS,true);packets.push([PKT_HOST_ART_BEGIN,head]);for(let offset=0;offset<ART_COLORS;offset+=27){const count=Math.min(27,ART_COLORS-offset),payload=new Uint8Array(2+count*2),v=new DataView(payload.buffer);payload[0]=offset;payload[1]=count;for(let i=0;i<count;i++)v.setUint16(2+i*2,palette[offset+i],true);packets.push([PKT_HOST_ART_PALETTE,payload]);}if(useCompressed){for(const segment of segments){const payload=new Uint8Array(2+segment.data.length);new DataView(payload.buffer).setUint16(0,segment.offset,true);payload.set(segment.data,2);packets.push([PKT_HOST_ART_PIXELS_COMPRESSED,payload]);}}else{for(let offset=0;offset<pixels.length;offset+=53){const count=Math.min(53,pixels.length-offset),payload=new Uint8Array(3+count),v=new DataView(payload.buffer);v.setUint16(0,offset,true);payload[2]=count;payload.set(pixels.slice(offset,offset+count),3);packets.push([PKT_HOST_ART_PIXELS,payload]);}}packets.push([PKT_HOST_ART_END,new Uint8Array(0)]);return {packets,mode:useCompressed?'lossless-lzss':'raw',compressedBytes:useCompressed?compressedSize:pixels.length};}
+function artPacketList(palette,pixels){
+  const segments=encodeLzss(pixels);
+  const compressedSize=segments.reduce((n,s)=>n+s.data.length,0);
+  const rawPackets=Math.ceil(pixels.length/53);
+  const useCompressed=compressedSize<pixels.length&&segments.length<rawPackets;
+  const packets=[];
+  const head=new Uint8Array(4),hv=new DataView(head.buffer);
+  head[0]=ART_W;head[1]=ART_H;hv.setUint16(2,ART_COLORS,true);
+  packets.push([PKT_HOST_ART_BEGIN,head]);
+  for(let offset=0;offset<ART_COLORS;offset+=27){
+    const count=Math.min(27,ART_COLORS-offset);
+    const payload=new Uint8Array(2+count*2),v=new DataView(payload.buffer);
+    payload[0]=offset;payload[1]=count;
+    for(let i=0;i<count;i++)v.setUint16(2+i*2,palette[offset+i],true);
+    packets.push([PKT_HOST_ART_PALETTE,payload]);
+  }
+  if(useCompressed){
+    for(const segment of segments){
+      const payload=new Uint8Array(2+segment.data.length);
+      new DataView(payload.buffer).setUint16(0,segment.offset,true);
+      payload.set(segment.data,2);
+      packets.push([PKT_HOST_ART_PIXELS_COMPRESSED,payload]);
+    }
+  }else{
+    for(let offset=0;offset<pixels.length;offset+=53){
+      const count=Math.min(53,pixels.length-offset);
+      const payload=new Uint8Array(3+count),v=new DataView(payload.buffer);
+      v.setUint16(0,offset,true);payload[2]=count;
+      payload.set(pixels.slice(offset,offset+count),3);
+      packets.push([PKT_HOST_ART_PIXELS,payload]);
+    }
+  }
+  packets.push([PKT_HOST_ART_END,new Uint8Array(0)]);
+  return {packets,mode:useCompressed?'lossless-lzss':'raw',compressedBytes:useCompressed?compressedSize:pixels.length};
+}
 async function sendArtwork(imageUrl,generation){
   if(!writer||!imageUrl)return;
   if(imageUrl===lastArtworkUrl){log('Same album cover already displayed; skipped retransmission.');return;}
@@ -340,82 +610,176 @@ async function sendArtwork(imageUrl,generation){
     if(!converted){
       const response=await fetch(imageUrl,{mode:'cors',credentials:'omit',cache:'force-cache'});
       if(!response.ok)throw new Error(`Artwork fetch returned HTTP ${response.status}`);
-      const blob=await response.blob(),bitmap=await createImageBitmap(blob),canvas=document.createElement('canvas');canvas.width=ART_W;canvas.height=ART_H;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,ART_W,ART_H);bitmap.close();converted=convertArtwork(ctx.getImageData(0,0,ART_W,ART_H).data);artworkCache.set(imageUrl,converted);if(artworkCache.size>ART_CACHE_LIMIT)artworkCache.delete(artworkCache.keys().next().value);
+      const blob=await response.blob();
+      const bitmap=await createImageBitmap(blob);
+      const canvas=document.createElement('canvas');
+      canvas.width=ART_W;canvas.height=ART_H;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(bitmap,0,0,ART_W,ART_H);bitmap.close();
+      converted=convertArtwork(ctx.getImageData(0,0,ART_W,ART_H).data);
+      artworkCache.set(imageUrl,converted);
+      if(artworkCache.size>ART_CACHE_LIMIT)artworkCache.delete(artworkCache.keys().next().value);
     }
     if(generation!==trackGeneration||!writer)return;
-    const result=artPacketList(converted.palette,converted.pixels);const started=performance.now();await queuePacketList(result.packets,4);if(generation!==trackGeneration)return;lastArtworkUrl=imageUrl;log(`Cover sent: ${result.mode}, ${result.compressedBytes}/6400 pixel bytes, ${(performance.now()-started).toFixed(0)} ms, batched 4 frames/write.`);
-  }catch(error){if(generation!==trackGeneration)return;log('Artwork transfer unavailable: '+(error.message||error)+'. The cover can still appear in the webpage if Spotify allows its image URL, but browser CORS may prevent reading pixels for USB transfer.');}
+    const result=artPacketList(converted.palette,converted.pixels);
+    const started=performance.now();
+    await queuePacketList(result.packets,4);
+    if(generation!==trackGeneration)return;
+    lastArtworkUrl=imageUrl;
+    log(`Cover sent: ${result.mode}, ${result.compressedBytes}/6400 pixel bytes, ${(performance.now()-started).toFixed(0)} ms, batched 4 frames/write.`);
+  }catch(error){
+    if(generation!==trackGeneration)return;
+    log('Artwork transfer unavailable: '+(error.message||error)+'. Browser CORS may prevent USB artwork transfer.');
+  }
 }
 
-/* ---------- Optional manual track list for calculator navigation ---------- */
-function normalizeTrackReference(value){
-  const raw=String(value||'').trim();
-  const uriMatch=raw.match(/^spotify:track:([A-Za-z0-9]+)$/);
-  if(uriMatch)return `spotify:track:${uriMatch[1]}`;
-  try{
-    const url=new URL(raw);
-    if(url.hostname!=='open.spotify.com')return null;
-    const match=url.pathname.match(/^\/track\/([A-Za-z0-9]+)\/?$/);
-    return match?`spotify:track:${match[1]}`:null;
-  }catch(_){return null;}
-}
+/* ---------- Track list and navigation ---------- */
 function saveTrackList(){
   const lines=$('trackList').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const parsed=lines.map(normalizeTrackReference);
   const invalid=parsed.filter(x=>!x);
   trackQueue=[...new Set(parsed.filter(Boolean))];
-  queueIndex=currentTrackUri?trackQueue.indexOf(currentTrackUri):-1;
+  queueIndex=-1;
   if(invalid.length)log(`${invalid.length} invalid track link(s) ignored.`);
+  if(!trackQueue.length){
+    log('No valid tracks found. Paste Spotify track URLs or spotify:track URIs, one per line.');
+    return;
+  }
   log(`Track navigation list loaded: ${trackQueue.length} unique track(s).`);
-  if(!trackQueue.length)log('Paste one Spotify track URL or spotify:track URI per line.');
+  if(!iframeAPI){
+    log('Spotify Embed API is still loading. Wait a moment, then click Load Track List again.');
+    return;
+  }
+  loadFirstTrack();
 }
 function navigateTrack(direction){
-  if(!embedController){log('Load a playlist first.');return;}
-  if(!trackQueue.length){log('Next/Previous needs an ordered track list. Paste track links above and select Use Track List.');return;}
+  if(!trackQueue.length){
+    log('Load a track list first.');
+    return;
+  }
+  if(!embedController){
+    log('No Spotify player is loaded. Click Load Track List first.');
+    return;
+  }
   let index=queueIndex;
   if(index<0&&currentTrackUri)index=trackQueue.indexOf(currentTrackUri);
   if(index<0)index=direction>0?-1:trackQueue.length;
   const next=(index+direction+trackQueue.length)%trackQueue.length;
   const uri=trackQueue[next];
   queueIndex=next;
+  currentTrackUri=uri;
+  repeatReloading=false;
   try{
     embedController.loadEntity(uri);
     log(`Loading ${direction>0?'next':'previous'} track (${next+1}/${trackQueue.length}).`);
-    /* Attempt playback after loading; browser autoplay policy may require a Play tap in the embed. */
     setTimeout(()=>{
       if(!embedController)return;
-      try{embedController.play();}catch(error){log('Track loaded; press Play in the Spotify embed if playback did not start: '+(error.message||error));}
-    },350);
+      try{embedController.play();}
+      catch(error){log('Track loaded; press Play in the Spotify embed if playback did not start: '+(error.message||error));}
+    },500);
   }catch(error){log('Track navigation failed: '+(error.message||error));}
+}
+
+/* ---------- Repeat One ---------- */
+function setRepeatOne(enabled){
+  repeatOne=!!enabled;
+  repeatReloading=false;
+  $('repeatOneToggle').classList.toggle('active',repeatOne);
+  $('repeatOneToggle').setAttribute('aria-pressed',String(repeatOne));
+  $('repeatOneIcon').textContent=repeatOne?'🔂':'↻';
+  $('repeatOneLabel').textContent=repeatOne?'Repeat One: ON':'Repeat One: OFF';
+  $('repeatOneStatus').textContent=repeatOne?'The current track will restart when it finishes.':'Current track will not repeat.';
+  log(repeatOne?'Repeat One enabled.':'Repeat One disabled.');
+}
+function toggleRepeatOne(){setRepeatOne(!repeatOne);}
+function maybeRepeatCurrentTrack(data){
+  if(!repeatOne||!embedController||repeatReloading||!data)return;
+  const duration=Number(data.duration)||0;
+  const position=Number(data.position)||0;
+  if(duration<=0||position<duration-900)return;
+  const uri=currentTrackUri;
+  if(!uri)return;
+  repeatReloading=true;
+  positionMs=0;
+  positionUpdatedAt=performance.now();
+  log('Repeat One: restarting current track.');
+  try{
+    embedController.loadEntity(uri);
+    setTimeout(()=>{
+      if(embedController){
+        try{embedController.play();}
+        catch(error){log('Repeat loaded; press Play if playback did not resume: '+(error.message||error));}
+      }
+      setTimeout(()=>{repeatReloading=false;},1200);
+    },500);
+  }catch(error){
+    repeatReloading=false;
+    log('Repeat One restart failed: '+(error.message||error));
+  }
 }
 
 /* ---------- Calculator commands ---------- */
 function handleCalculatorCommand(command){
-  if(command===CMD_PLAY_PAUSE){if(!embedController){log('Load a playlist first.');return;}try{embedController.togglePlay();log('Play/Pause requested.');}catch(error){log('Play/Pause failed: '+(error.message||error));}return;}
-  if(command===CMD_NEXT||command===CMD_PREVIOUS){navigateTrack(command===CMD_NEXT?1:-1);return;}
-  if(command===CMD_REPEAT_TOGGLE){log('Repeat toggle received, but Spotify Embed does not expose repeat control. The TI-84 repeat indicator remains off.');return;}
-  if(command===CMD_SHUFFLE_TOGGLE){log('Shuffle toggle received, but Spotify Embed does not expose shuffle control. The TI-84 shuffle indicator remains off.');return;}
-  if(command===CMD_VOLUME_UP||command===CMD_VOLUME_DOWN){log('Spotify Embed does not expose volume control. Use the player or Chromebook volume keys.');return;}
+  if(command===CMD_PLAY_PAUSE){
+    if(!embedController){log('Load a track list first.');return;}
+    try{embedController.togglePlay();log('Play/Pause requested.');}
+    catch(error){log('Play/Pause failed: '+(error.message||error));}
+    return;
+  }
+  if(command===CMD_NEXT||command===CMD_PREVIOUS){
+    navigateTrack(command===CMD_NEXT?1:-1);return;
+  }
+  if(command===CMD_REPEAT_TOGGLE){toggleRepeatOne();return;}
+  if(command===CMD_SHUFFLE_TOGGLE){
+    log('Spotify Embed does not expose shuffle control.');
+    return;
+  }
+  if(command===CMD_VOLUME_UP||command===CMD_VOLUME_DOWN){
+    log('Spotify Embed does not expose volume control. Use the player or Chromebook volume keys.');
+    return;
+  }
   log('Unknown calculator command: '+command);
 }
 
 /* ---------- Buttons and startup ---------- */
 $('connectButton').addEventListener('click',connectCalculator);
 $('disconnectButton').addEventListener('click',disconnectCalculator);
-$('loadPlayer').addEventListener('click',loadPlaylist);
 $('saveTrackList').addEventListener('click',saveTrackList);
+$('repeatOneToggle').addEventListener('click',toggleRepeatOne);
+
 $('clearPlayer').addEventListener('click',()=>{
   if(embedController){try{embedController.destroy();}catch(_){}embedController=null;}
-  playlistUrl='';currentTrackUri='';trackQueue=[];queueIndex=-1;$('trackList').value='';trackGeneration++;spotifyRunning=false;playing=false;positionMs=0;durationMs=0;lastArtworkUrl='';
-  $('playlistUrl').value='';$('spotifyPlayer').textContent='Paste a Spotify playlist URL to get started.';$('trackTitle').textContent='Nothing playing yet';$('trackArtist').textContent='Load a playlist above.';$('cover').hidden=true;$('cover').removeAttribute('src');updateProgress();
-  if(writer){queuePacketList([[PKT_HOST_CLEAR_ART,new Uint8Array(0)],[PKT_HOST_SHUFFLE_STATUS,new Uint8Array([0])]],2).catch(e=>log(e.message));sendStatus(true).catch(e=>log(e.message));}
-  log('Playlist cleared.');
+  currentTrackUri='';
+  trackQueue=[];
+  queueIndex=-1;
+  trackGeneration++;
+  repeatReloading=false;
+  setRepeatOne(false);
+  $('trackList').value='';
+  spotifyRunning=false;playing=false;positionMs=0;durationMs=0;lastArtworkUrl='';
+  $('spotifyPlayer').textContent='Paste one or more Spotify track links to get started.';
+  $('trackTitle').textContent='Nothing playing yet';
+  $('trackArtist').textContent='Load a track list above.';
+  $('cover').hidden=true;
+  $('cover').removeAttribute('src');
+  updateProgress();
+  if(writer){
+    queuePacketList([[PKT_HOST_CLEAR_ART,new Uint8Array(0)],[PKT_HOST_SHUFFLE_STATUS,new Uint8Array([0])]],2).catch(e=>log(e.message));
+    sendStatus(true).catch(e=>log(e.message));
+  }
+  log('Track list and player cleared.');
 });
-const spotifyScript=document.createElement('script');spotifyScript.src='https://open.spotify.com/embed/iframe-api/v1';spotifyScript.async=true;spotifyScript.onerror=()=>log('Could not load Spotify Embed API. Check whether open.spotify.com is allowed.');document.head.appendChild(spotifyScript);
+
+const spotifyScript=document.createElement('script');
+spotifyScript.src='https://open.spotify.com/embed/iframe-api/v1';
+spotifyScript.async=true;
+spotifyScript.onerror=()=>log('Could not load Spotify Embed API. Check whether open.spotify.com is allowed.');
+document.head.appendChild(spotifyScript);
+
 if(!window.isSecureContext)log('This page must be served over HTTPS. GitHub Pages provides HTTPS.');
 if(!('serial' in navigator))log('Web Serial is unavailable in this browser or blocked by school policy.');
-log('Paste one Spotify playlist URL, load it, and start playback inside Spotify.');
-log('Current firmware protocol: repeat/shuffle status, Japanese text bitmaps, and lossless LZSS artwork packets.');
+log('Paste Spotify track links and click Load Track List.');
+log('Current firmware protocol: Japanese text bitmaps and lossless LZSS artwork packets.');
 </script>
 </body>
 </html>
